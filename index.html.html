@@ -1,0 +1,1132 @@
+<!DOCTYPE html>
+
+<html lang="es">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" name="viewport"/>
+<title>Pérdida por Humedad -- Granos</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Fraunces:ital,wght@0,300;0,600;0,800;1,300&display=swap');
+
+:root {
+--bg:#0f1a0f; --surface:#162016; --surface2:#1e2e1e; --border:#2a3f2a;
+--soja:#c8e86a; --soja-dim:#7a9a30; --maiz:#f5c842; --maiz-dim:#b8932a;
+--loss:#e05555; --text:#d8ecd8; --dim:#7a9a7a; --white:#f0f8f0;
+--neto:#60c4f0; --humid:#c084f5; --dif:#f5a842;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+body{background:var(--bg);color:var(--text);font-family:'DM Mono',monospace;min-height:100vh;overflow-x:hidden;}
+
+/* HEADER */
+.header{background:linear-gradient(135deg,#0a140a,#162016);border-bottom:1px solid var(--border);padding:20px 16px 16px;text-align:center;position:relative;overflow:hidden;}
+.header::before{content:'';position:absolute;top:-30px;left:-30px;right:-30px;height:80px;background:radial-gradient(ellipse,rgba(200,232,106,0.08),transparent 70%);}
+.header h1{font-family:'Fraunces',serif;font-weight:800;font-size:1.5rem;color:var(--white);letter-spacing:-0.02em;position:relative;}
+.header p{font-size:0.68rem;color:var(--dim);margin-top:4px;letter-spacing:0.08em;text-transform:uppercase;position:relative;}
+
+/* TABS */
+.tabs{display:flex;margin:16px 16px 0;gap:6px;}
+.tab{flex:1;padding:10px 8px;border-radius:10px 10px 0 0;border:1px solid var(--border);border-bottom:none;background:var(--surface);color:var(--dim);font-family:'DM Mono',monospace;font-size:0.8rem;font-weight:500;cursor:pointer;text-align:center;transition:all 0.2s;letter-spacing:0.04em;}
+.tab.active-soja{background:var(--surface2);color:var(--soja);border-color:var(--soja-dim);}
+.tab.active-maiz{background:var(--surface2);color:var(--maiz);border-color:var(--maiz-dim);}
+
+/* PANEL */
+.panel{display:none;margin:0 16px 24px;background:var(--surface2);border:1px solid var(--border);border-radius:0 0 14px 14px;padding:16px;}
+.panel.active{display:block;}
+.accent-line{height:3px;border-radius:2px;margin-bottom:16px;}
+.soja-accent{background:linear-gradient(90deg,var(--soja),transparent);}
+.maiz-accent{background:linear-gradient(90deg,var(--maiz),transparent);}
+
+/* SECTION */
+.sec{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px;margin-bottom:12px;}
+.sec-title{font-size:0.6rem;color:var(--dim);text-transform:uppercase;letter-spacing:0.1em;margin-bottom:10px;}
+
+/* GRID DE INPUTS MIXTOS */
+.inputs-row{display:grid;gap:8px;margin-bottom:0;}
+.inputs-row.c3{grid-template-columns:1fr 1fr 1fr;}
+.inputs-row.c2{grid-template-columns:1fr 1fr;}
+
+/* INPUT LIBRE */
+.field{background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:10px 10px 8px;display:flex;flex-direction:column;align-items:center;gap:3px;}
+.field label{font-size:0.56rem;color:var(--dim);text-transform:uppercase;letter-spacing:0.07em;text-align:center;line-height:1.3;}
+.field input{width:100%;background:transparent;border:none;outline:none;font-family:'Fraunces',serif;font-size:1.3rem;font-weight:800;color:var(--white);text-align:center;-moz-appearance:textfield;}
+.field input::-webkit-outer-spin-button,.field input::-webkit-inner-spin-button{-webkit-appearance:none;}
+.field .sub{font-size:0.54rem;color:var(--dim);}
+
+/* STEPPER */
+.stepper{background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:10px 8px 8px;display:flex;flex-direction:column;align-items:center;gap:4px;}
+.stepper .slbl{font-size:0.56rem;color:var(--dim);text-transform:uppercase;letter-spacing:0.07em;text-align:center;line-height:1.3;}
+.stepper .sval{font-family:'Fraunces',serif;font-size:1.3rem;font-weight:800;color:var(--white);line-height:1;}
+.stepper .ssub{font-size:0.54rem;color:var(--dim);}
+.stepper .sbrow{display:flex;gap:6px;}
+.sbtn{width:34px;height:28px;background:var(--surface);border:1px solid var(--border);border-radius:7px;color:var(--text);font-size:1.1rem;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background 0.15s,transform 0.1s;user-select:none;}
+.sbtn:active{background:var(--border);transform:scale(0.92);}
+
+/* NETO */
+.neto-box{display:flex;align-items:center;justify-content:space-between;background:rgba(96,196,240,0.07);border:1px solid rgba(96,196,240,0.25);border-radius:8px;padding:8px 12px;margin-top:10px;}
+.neto-lbl{font-size:0.62rem;color:var(--neto);text-transform:uppercase;letter-spacing:0.08em;}
+.neto-det{font-size:0.56rem;color:rgba(96,196,240,0.55);margin-top:2px;}
+.neto-val{font-family:'Fraunces',serif;font-size:1.25rem;font-weight:800;color:var(--neto);}
+
+/* RESULTADO / HA */
+.res-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.ri{text-align:center;padding:9px 4px;background:var(--surface2);border-radius:8px;border:1px solid var(--border);}
+.ri .val{font-family:'Fraunces',serif;font-size:1.1rem;font-weight:800;line-height:1;margin-bottom:4px;}
+.ri .lbl{font-size:0.56rem;color:var(--dim);text-transform:uppercase;letter-spacing:0.07em;}
+.red{color:var(--loss);}
+.wht{color:var(--white);}
+.blu{color:var(--neto);}
+
+/* TOTAL CAMPO */
+.total-sec{background:linear-gradient(135deg,rgba(224,85,85,0.12),rgba(224,85,85,0.04));border:1px solid rgba(224,85,85,0.35);border-radius:12px;padding:12px;margin-bottom:12px;}
+.total-title{font-size:0.6rem;color:rgba(224,85,85,0.85);text-transform:uppercase;letter-spacing:0.1em;margin-bottom:10px;}
+.total-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.ti{text-align:center;padding:9px 4px;background:rgba(0,0,0,0.2);border-radius:8px;border:1px solid rgba(224,85,85,0.2);}
+.ti .val{font-family:'Fraunces',serif;font-size:1.15rem;font-weight:800;color:var(--loss);line-height:1;margin-bottom:4px;}
+.ti .lbl{font-size:0.56rem;color:rgba(224,85,85,0.65);text-transform:uppercase;letter-spacing:0.07em;}
+.total-aviso{font-size:0.6rem;color:var(--dim);text-align:center;margin-top:8px;font-style:italic;}
+
+/* BARRA */
+.barra-wrap{margin-bottom:12px;background:var(--surface);border-radius:8px;padding:10px 12px;border:1px solid var(--border);}
+.barra-lbl{display:flex;justify-content:space-between;font-size:0.6rem;color:var(--dim);margin-bottom:6px;text-transform:uppercase;letter-spacing:0.06em;}
+.barra-track{height:10px;background:var(--surface2);border-radius:5px;overflow:hidden;}
+.barra-fill{height:100%;border-radius:5px;transition:width 0.4s ease;}
+
+/* COSECHA HÚMEDA */
+.humeda-sec{background:linear-gradient(135deg,rgba(192,132,245,0.1),rgba(192,132,245,0.03));border:1px solid rgba(192,132,245,0.35);border-radius:12px;padding:14px;margin-bottom:12px;}
+.humeda-title{font-size:0.62rem;color:var(--humid);text-transform:uppercase;letter-spacing:0.1em;margin-bottom:6px;}
+.humeda-desc{font-size:0.62rem;color:rgba(192,132,245,0.65);margin-bottom:12px;line-height:1.55;}
+.humeda-base{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px;}
+.hi{text-align:center;padding:9px 4px;background:rgba(0,0,0,0.2);border-radius:8px;border:1px solid rgba(192,132,245,0.2);}
+.hi .val{font-family:'Fraunces',serif;font-size:1rem;font-weight:800;color:var(--humid);line-height:1;margin-bottom:4px;}
+.hi .lbl{font-size:0.55rem;color:rgba(192,132,245,0.6);text-transform:uppercase;letter-spacing:0.07em;}
+.puntos-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:10px;}
+.punto{background:rgba(0,0,0,0.25);border:1px solid rgba(192,132,245,0.18);border-radius:8px;padding:8px 4px;text-align:center;}
+.punto .ph{font-size:0.72rem;font-weight:700;color:var(--humid);margin-bottom:4px;}
+.punto .pk{font-size:0.64rem;color:var(--text);margin-bottom:1px;}
+.punto .pu{font-size:0.62rem;color:rgba(192,132,245,0.75);margin-bottom:1px;}
+.punto .pf{font-size:0.6rem;color:var(--loss);margin-bottom:1px;}
+.punto .pn{font-size:0.6rem;font-weight:700;margin-top:3px;padding-top:3px;border-top:1px solid rgba(192,132,245,0.15);}
+.pos{color:#55c988;} .neg{color:var(--loss);}
+
+.veredicto{padding:10px 12px;border-radius:8px;font-size:0.67rem;line-height:1.65;text-align:center;}
+.v-ok{background:rgba(85,201,136,0.1);border:1px solid rgba(85,201,136,0.3);color:#55c988;}
+.v-no{background:rgba(224,85,85,0.1);border:1px solid rgba(224,85,85,0.25);color:var(--loss);}
+.v-n{background:rgba(255,255,255,0.04);border:1px solid var(--border);color:var(--dim);}
+
+/* TABLA */
+.tabla-wrap{overflow-x:auto;border-radius:10px;border:1px solid var(--border);margin-top:12px;}
+.tabla-title{font-size:0.6rem;color:var(--dim);text-transform:uppercase;letter-spacing:0.1em;padding:10px 12px 6px;background:var(--surface);border-bottom:1px solid var(--border);}
+table{width:100%;border-collapse:collapse;font-size:0.73rem;}
+thead tr{background:rgba(255,255,255,0.03);}
+thead th{padding:7px;text-align:right;font-size:0.57rem;color:var(--dim);letter-spacing:0.06em;text-transform:uppercase;font-weight:500;white-space:nowrap;}
+thead th:first-child{text-align:center;}
+tbody tr{border-top:1px solid rgba(255,255,255,0.04);}
+tbody tr:hover{background:rgba(255,255,255,0.03);}
+tbody td{padding:7px;text-align:right;white-space:nowrap;}
+tbody td:first-child{text-align:center;}
+.td-h{font-weight:500;color:var(--text);}
+.td-f{color:var(--dim);font-size:0.64rem;}
+.td-l{color:var(--loss);font-weight:500;}
+.td-z{color:var(--dim);}
+.td-m{color:var(--loss);font-size:0.68rem;}
+.row-base{background:rgba(255,255,255,0.05)!important;}
+.row-base td{font-weight:600;}
+
+.disclaimer{font-size:0.6rem;color:var(--dim);text-align:center;padding:0 16px 24px;line-height:1.8;opacity:0.7;}
+
+/* ── ESCENARIO REAL ── */
+.real-sec{background:linear-gradient(135deg,rgba(96,196,240,0.08),rgba(96,196,240,0.02));border:1px solid rgba(96,196,240,0.3);border-radius:12px;padding:14px;margin-bottom:12px;}
+.real-title{font-size:0.62rem;color:var(--neto);text-transform:uppercase;letter-spacing:0.1em;margin-bottom:6px;}
+.real-desc{font-size:0.62rem;color:rgba(96,196,240,0.6);margin-bottom:12px;line-height:1.55;}
+.tramo-table{width:100%;border-collapse:collapse;margin-bottom:8px;font-size:0.72rem;}
+.tramo-table th{padding:5px 6px;text-align:center;font-size:0.57rem;color:var(--dim);text-transform:uppercase;letter-spacing:0.06em;font-weight:500;border-bottom:1px solid var(--border);}
+.tramo-table td{padding:5px 4px;text-align:center;border-bottom:1px solid rgba(255,255,255,0.04);}
+.tramo-table input{width:100%;background:rgba(96,196,240,0.05);border:1px solid rgba(96,196,240,0.2);border-radius:6px;padding:5px 4px;font-family:'Fraunces',serif;font-size:1rem;font-weight:700;color:var(--white);text-align:center;outline:none;-moz-appearance:textfield;}
+.tramo-table input::-webkit-outer-spin-button,.tramo-table input::-webkit-inner-spin-button{-webkit-appearance:none;}
+.tramo-table input:focus{border-color:var(--neto);}
+.tramo-table .td-result{font-size:0.68rem;color:var(--neto);font-weight:600;}
+.tramo-table .td-warn{font-size:0.68rem;color:var(--loss);}
+.add-tramo-btn{width:100%;padding:8px;background:rgba(96,196,240,0.07);border:1px dashed rgba(96,196,240,0.3);border-radius:8px;color:var(--neto);font-family:'DM Mono',monospace;font-size:0.72rem;cursor:pointer;text-align:center;margin-bottom:10px;transition:background 0.15s;}
+.add-tramo-btn:active{background:rgba(96,196,240,0.14);}
+.del-btn{background:rgba(224,85,85,0.12);border:1px solid rgba(224,85,85,0.25);border-radius:5px;color:var(--loss);font-size:0.7rem;padding:3px 7px;cursor:pointer;}
+.del-btn:active{background:rgba(224,85,85,0.25);}
+.pct-bar-wrap{margin-bottom:10px;}
+.pct-bar-track{height:8px;background:var(--surface2);border-radius:4px;overflow:hidden;display:flex;gap:1px;}
+.pct-bar-seg{height:100%;transition:width 0.3s ease;}
+.pct-label{display:flex;justify-content:space-between;font-size:0.6rem;color:var(--dim);margin-bottom:4px;}
+.real-res{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;}
+.real-ri{text-align:center;padding:9px 4px;background:rgba(0,0,0,0.2);border-radius:8px;border:1px solid rgba(96,196,240,0.2);}
+.real-ri .val{font-family:'Fraunces',serif;font-size:1.1rem;font-weight:800;color:var(--neto);line-height:1;margin-bottom:4px;}
+.real-ri .lbl{font-size:0.56rem;color:rgba(96,196,240,0.6);text-transform:uppercase;letter-spacing:0.07em;}
+/* COMPARATIVA ESCENARIOS */
+.comp-sec{background:linear-gradient(135deg,rgba(255,255,255,0.04),rgba(255,255,255,0.01));border:1px solid rgba(255,255,255,0.1);border-radius:12px;padding:14px;margin-bottom:12px;}
+.comp-title{font-size:0.62rem;color:var(--white);text-transform:uppercase;letter-spacing:0.1em;margin-bottom:10px;}
+.comp-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;}
+.comp-col{background:rgba(0,0,0,0.2);border-radius:10px;padding:10px;border:1px solid rgba(255,255,255,0.08);}
+.comp-col-title{font-size:0.58rem;text-transform:uppercase;letter-spacing:0.08em;margin-bottom:8px;text-align:center;font-weight:700;}
+.comp-col-title.esc-a{color:var(--soja);}
+.comp-col-title.esc-b{color:var(--neto);}
+.comp-col-title.esc-a-maiz{color:var(--maiz);}
+.comp-row{display:flex;justify-content:space-between;font-size:0.63rem;padding:4px 0;border-bottom:1px solid rgba(255,255,255,0.05);}
+.comp-row:last-child{border-bottom:none;font-weight:700;padding-top:6px;margin-top:2px;}
+.comp-row .lbl{color:var(--dim);}
+.comp-row .val{color:var(--white);}
+.comp-dif-box{background:rgba(0,0,0,0.25);border-radius:10px;padding:12px;text-align:center;margin-bottom:10px;}
+.comp-dif-box .titulo{font-size:0.6rem;color:var(--dim);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:6px;}
+.comp-dif-box .monto{font-family:'Fraunces',serif;font-size:1.6rem;font-weight:800;line-height:1;margin-bottom:3px;}
+.comp-dif-box .sub{font-size:0.62rem;color:var(--dim);}
+.comp-dif-box.pos{border:1px solid rgba(85,201,136,0.35);} .comp-dif-box.pos .monto{color:#55c988;}
+.comp-dif-box.neg{border:1px solid rgba(224,85,85,0.35);} .comp-dif-box.neg .monto{color:var(--loss);}
+.comp-dif-box.neu{border:1px solid var(--border);} .comp-dif-box.neu .monto{color:var(--dim);}
+/* VENTA PARCIAL Y COSTO OPORTUNIDAD */
+.venta-inputs{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:10px;}
+.oport-box{background:rgba(192,132,245,0.07);border:1px solid rgba(192,132,245,0.25);border-radius:10px;padding:12px;margin-bottom:10px;}
+.oport-title{font-size:0.6rem;color:var(--humid);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:8px;}
+.oport-row{display:flex;justify-content:space-between;font-size:0.64rem;padding:4px 0;border-bottom:1px solid rgba(192,132,245,0.1);}
+.oport-row:last-child{border-bottom:none;font-weight:700;}
+.oport-row .lbl{color:rgba(192,132,245,0.7);}
+.oport-row .val{color:var(--humid);}
+
+/* ── PRECIO DIFERIDO ── */
+.dif-sec{background:linear-gradient(135deg,rgba(245,168,66,0.1),rgba(245,168,66,0.03));border:1px solid rgba(245,168,66,0.35);border-radius:12px;padding:14px;margin-bottom:12px;}
+.dif-title{font-size:0.62rem;color:#f5a842;text-transform:uppercase;letter-spacing:0.1em;margin-bottom:6px;}
+.dif-desc{font-size:0.62rem;color:rgba(245,168,66,0.6);margin-bottom:12px;line-height:1.55;}
+.dif-inputs{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:12px;}
+.dif-field{background:rgba(0,0,0,0.2);border:1px solid rgba(245,168,66,0.2);border-radius:10px;padding:10px 8px 8px;display:flex;flex-direction:column;align-items:center;gap:3px;}
+.dif-field label{font-size:0.56rem;color:rgba(245,168,66,0.7);text-transform:uppercase;letter-spacing:0.07em;text-align:center;line-height:1.3;}
+.dif-field input{width:100%;background:transparent;border:none;outline:none;font-family:'Fraunces',serif;font-size:1.2rem;font-weight:800;color:var(--white);text-align:center;-moz-appearance:textfield;}
+.dif-field input::-webkit-outer-spin-button,.dif-field input::-webkit-inner-spin-button{-webkit-appearance:none;}
+.dif-field .sub{font-size:0.54rem;color:rgba(245,168,66,0.5);}
+.dif-neto{display:flex;align-items:center;justify-content:space-between;background:rgba(245,168,66,0.07);border:1px solid rgba(245,168,66,0.25);border-radius:8px;padding:8px 12px;margin-bottom:12px;}
+.dif-neto-lbl{font-size:0.62rem;color:#f5a842;text-transform:uppercase;letter-spacing:0.08em;}
+.dif-neto-det{font-size:0.56rem;color:rgba(245,168,66,0.5);margin-top:2px;}
+.dif-neto-val{font-family:'Fraunces',serif;font-size:1.25rem;font-weight:800;color:#f5a842;}
+.dif-comp{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;}
+.dif-col{background:rgba(0,0,0,0.2);border-radius:10px;padding:10px;border:1px solid rgba(245,168,66,0.15);}
+.dif-col-title{font-size:0.58rem;text-transform:uppercase;letter-spacing:0.08em;margin-bottom:8px;text-align:center;}
+.dif-col-title.ahora{color:var(--neto);}
+.dif-col-title.noviembre{color:#f5a842;}
+.dif-row{display:flex;justify-content:space-between;font-size:0.65rem;padding:4px 0;border-bottom:1px solid rgba(255,255,255,0.05);}
+.dif-row:last-child{border-bottom:none;font-weight:700;padding-top:6px;}
+.dif-row .lbl{color:var(--dim);}
+.dif-row .val{color:var(--white);}
+.dif-row .val.pos{color:#55c988;}
+.dif-row .val.neg{color:var(--loss);}
+.dif-ganancia{background:rgba(0,0,0,0.25);border-radius:10px;padding:12px;text-align:center;margin-bottom:10px;}
+.dif-ganancia .titulo{font-size:0.6rem;color:var(--dim);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:6px;}
+.dif-ganancia .monto{font-family:'Fraunces',serif;font-size:1.8rem;font-weight:800;line-height:1;margin-bottom:4px;}
+.dif-ganancia .sub{font-size:0.62rem;color:var(--dim);}
+.dif-ganancia.positivo{border:1px solid rgba(85,201,136,0.35);}
+.dif-ganancia.positivo .monto{color:#55c988;}
+.dif-ganancia.negativo{border:1px solid rgba(224,85,85,0.35);}
+.dif-ganancia.negativo .monto{color:var(--loss);}
+.dif-ganancia.neutro{border:1px solid var(--border);}
+.dif-ganancia.neutro .monto{color:var(--dim);}
+</style>
+</head>
+<body>
+<div class="header">
+<h1>📉 Pérdida por Secado</h1>
+<p>Merma de campo real · precio neto al bolsillo</p>
+</div>
+<div class="tabs">
+<div class="tab active-soja" onclick="setTab('soja')">🌱 SOJA</div>
+<div class="tab" onclick="setTab('maiz')">🌽 MAÍZ</div>
+</div>
+<!-- ════════════════ SOJA ════════════════ -->
+<div class="panel active" id="panel-soja">
+<div class="accent-line soja-accent"></div>
+<!-- PRECIOS -->
+<div class="sec">
+<div class="sec-title">💰 Precio y costos</div>
+<div class="inputs-row c3">
+<!-- Precio bruto: input libre -->
+<div class="field">
+<label>Precio bruto</label>
+<input id="si-bruto" inputmode="numeric" oninput="calcSoja()" type="number" value="320"/>
+<div class="sub">USD/t</div>
+</div>
+<!-- Flete: stepper -->
+<div class="stepper">
+<div class="slbl">Flete</div>
+<div class="sval" id="sv-s-flete">40</div>
+<div class="ssub">USD/t</div>
+<div class="sbrow">
+<div class="sbtn" onclick="step('s-flete',-1,0,999,calcSoja)">−</div>
+<div class="sbtn" onclick="step('s-flete',+1,0,999,calcSoja)">+</div>
+</div>
+</div>
+<!-- Comisión: stepper -->
+<div class="stepper">
+<div class="slbl">Comisión</div>
+<div class="sval" id="sv-s-com">1.5</div>
+<div class="ssub">%</div>
+<div class="sbrow">
+<div class="sbtn" onclick="step('s-com',-0.5,0,30,calcSoja)">−</div>
+<div class="sbtn" onclick="step('s-com',+0.5,0,30,calcSoja)">+</div>
+</div>
+</div>
+</div>
+<div class="neto-box">
+<div>
+<div class="neto-lbl">Precio neto</div>
+<div class="neto-det" id="s-neto-det">--</div>
+</div>
+<div class="neto-val" id="s-neto-val">--</div>
+</div>
+</div>
+<!-- DATOS COSECHA -->
+<div class="sec">
+<div class="sec-title">🌾 Datos de cosecha</div>
+<div class="inputs-row c3">
+<!-- Rendimiento: input libre -->
+<div class="field">
+<label>Rendimiento base</label>
+<input id="si-kg" inputmode="numeric" oninput="calcSoja()" type="number" value="3500"/>
+<div class="sub">kg/ha a 13.5%</div>
+</div>
+<!-- Humedad llegada: stepper -->
+<div class="stepper">
+<div class="slbl">Humedad llegada</div>
+<div class="sval" id="sv-s-hum">9.0</div>
+<div class="ssub">% (base 13.5%)</div>
+<div class="sbrow">
+<div class="sbtn" onclick="step('s-hum',-0.5,7,13.5,calcSoja)">−</div>
+<div class="sbtn" onclick="step('s-hum',+0.5,7,13.5,calcSoja)">+</div>
+</div>
+</div>
+<!-- Hectáreas: input libre -->
+<div class="field">
+<label>Hectáreas totales</label>
+<input id="si-has" inputmode="numeric" oninput="calcSoja()" type="number" value="100"/>
+<div class="sub">ha del campo</div>
+</div>
+</div>
+</div>
+<!-- RESULTADO / HA -->
+<div class="sec">
+<div class="sec-title">📊 Por hectárea · merma de campo</div>
+<div class="res-grid">
+<div class="ri"><div class="val wht" id="s-kg-entreg">--</div><div class="lbl">kg entregados / ha</div></div>
+<div class="ri"><div class="val red" id="s-kg-perd">--</div><div class="lbl">kg perdidos / ha</div></div>
+<div class="ri"><div class="val red" id="s-usd-ha">--</div><div class="lbl">USD perdidos / ha</div></div>
+<div class="ri"><div class="val red" id="s-pct">--</div><div class="lbl">% merma física</div></div>
+</div>
+</div>
+<!-- TOTAL CAMPO -->
+<div class="total-sec">
+<div class="total-title">🌾 Pérdida total del campo</div>
+<div class="total-grid">
+<div class="ti"><div class="val" id="s-t-kg">--</div><div class="lbl">kg perdidos totales</div></div>
+<div class="ti"><div class="val" id="s-t-usd">--</div><div class="lbl">USD perdidos totales</div></div>
+<div class="ti"><div class="val" id="s-t-tn">--</div><div class="lbl">toneladas perdidas</div></div>
+<div class="ti"><div class="val" id="s-t-has">--</div><div class="lbl">hectáreas totales</div></div>
+</div>
+<div class="total-aviso" id="s-aviso"></div>
+</div>
+<!-- BARRA -->
+<div class="barra-wrap">
+<div class="barra-lbl"><span>kg entregados vs base 13.5%</span><span id="s-barra-lbl">--</span></div>
+<div class="barra-track"><div class="barra-fill" id="s-barra" style="width:100%;background:var(--soja)"></div></div>
+</div>
+<!-- COSECHA HÚMEDA -->
+<div class="humeda-sec">
+<div class="humeda-title">💧 Análisis cosecha húmeda — hasta 16.5%</div>
+<div class="humeda-desc">
+      Tu rendimiento base es a 13.5%. Si cosechás húmedo, el grano pesa <em>más físicamente</em> pero el acopio solo te paga el equivalente seco. El costo extra es el <strong>flete del agua</strong> que transportás. La ganancia es poder cosechar más has antes de que el resto del campo se seque de más.
+    </div>
+<div class="humeda-base" id="sh-base"></div>
+<div class="puntos-grid" id="sh-puntos"></div>
+<div class="veredicto v-n" id="sh-veredicto">Completá los datos para ver el análisis</div>
+</div>
+<!-- ESCENARIO REAL MULTI-HUMEDAD SOJA -->
+<div class="real-sec">
+<div class="real-title">🎯 Escenario real de cosecha — distribución por humedad</div>
+<div class="real-desc">
+      Indicá qué porcentaje de tus hectáreas cosechás a cada humedad. El total debe sumar 100%. El sistema calculará el ingreso real ponderado y lo comparará con el escenario de humedad fija.
+    </div>
+<table class="tramo-table">
+<thead><tr><th>Humedad (%)</th><th>% del campo</th><th>Has</th><th>Kg/ha entregados</th><th>USD/ha neto</th><th></th></tr></thead>
+<tbody id="s-tramos-body"></tbody>
+</table>
+<div class="add-tramo-btn" onclick="addTramo('s')">+ Agregar tramo de humedad</div>
+<div class="pct-bar-wrap">
+<div class="pct-label"><span id="s-pct-sum-lbl">Total asignado: 0%</span><span id="s-pct-rest-lbl">Restante: 100%</span></div>
+<div class="barra-track"><div class="pct-bar-track" id="s-pct-bar"></div></div>
+</div>
+<div class="real-res">
+<div class="real-ri"><div class="val" id="s-real-kg">--</div><div class="lbl">kg prom. ponderado/ha</div></div>
+<div class="real-ri"><div class="val" id="s-real-usd-ha">--</div><div class="lbl">USD neto / ha</div></div>
+<div class="real-ri"><div class="val" id="s-real-total-kg">--</div><div class="lbl">kg totales campo</div></div>
+<div class="real-ri"><div class="val" id="s-real-total-usd">--</div><div class="lbl">USD totales campo</div></div>
+</div>
+</div>
+<!-- COMPARATIVA ESCENARIOS SOJA -->
+<div class="comp-sec">
+<div class="comp-title">⚖️ Comparativa de escenarios · Soja</div>
+<!-- % venta mayo / noviembre -->
+<div class="sec-title" style="margin-bottom:8px;">Definí cuánto vendés en cada momento</div>
+<div class="venta-inputs">
+<div class="field" style="background:rgba(0,0,0,0.2);border-color:rgba(200,232,106,0.2);">
+<label style="color:var(--soja-dim);">% venta mayo</label>
+<input id="s-pct-mayo" inputmode="numeric" max="100" min="0" oninput="calcSoja()" type="number" value="100"/>
+<div class="sub">%</div>
+</div>
+<div class="dif-field">
+<label>% venta nov.</label>
+<input id="s-pct-nov" inputmode="numeric" max="100" min="0" oninput="calcSoja()" type="number" value="0"/>
+<div class="sub">%</div>
+</div>
+<div class="field" style="background:rgba(192,132,245,0.05);border-color:rgba(192,132,245,0.2);">
+<label style="color:rgba(192,132,245,0.7);">Tasa T-Bill anual</label>
+<input id="s-tbill" inputmode="decimal" oninput="calcSoja()" step="0.1" type="number" value="4.5"/>
+<div class="sub">% (6 meses)</div>
+</div>
+</div>
+<div class="comp-grid">
+<div class="comp-col">
+<div class="comp-col-title esc-a">Escenario A · Hum. fija</div>
+<div class="comp-row"><span class="lbl">kg/ha</span><span class="val" id="s-ca-kg">--</span></div>
+<div class="comp-row"><span class="lbl">Mayo USD</span><span class="val" id="s-ca-mayo">--</span></div>
+<div class="comp-row"><span class="lbl">Nov. USD</span><span class="val" id="s-ca-nov">--</span></div>
+<div class="comp-row"><span class="lbl">Oport. perdida</span><span class="val" id="s-ca-oport">--</span></div>
+<div class="comp-row"><span class="lbl">Total neto</span><span class="val" id="s-ca-total">--</span></div>
+</div>
+<div class="comp-col">
+<div class="comp-col-title esc-b">Escenario B · Multi-hum.</div>
+<div class="comp-row"><span class="lbl">kg/ha prom.</span><span class="val" id="s-cb-kg">--</span></div>
+<div class="comp-row"><span class="lbl">Mayo USD</span><span class="val" id="s-cb-mayo">--</span></div>
+<div class="comp-row"><span class="lbl">Nov. USD</span><span class="val" id="s-cb-nov">--</span></div>
+<div class="comp-row"><span class="lbl">Oport. perdida</span><span class="val" id="s-cb-oport">--</span></div>
+<div class="comp-row"><span class="lbl">Total neto</span><span class="val" id="s-cb-total">--</span></div>
+</div>
+</div>
+<div class="oport-box">
+<div class="oport-title">🏦 Costo de oportunidad — T-Bill USA (6 meses)</div>
+<div class="oport-row"><span class="lbl">USD cobrado en mayo (Esc. A)</span><span class="val" id="s-op-mayo-a">--</span></div>
+<div class="oport-row"><span class="lbl">Rendimiento T-Bill 6m</span><span class="val" id="s-op-rend">--</span></div>
+<div class="oport-row"><span class="lbl">Lo que hubiera generado</span><span class="val" id="s-op-gen-a">--</span></div>
+<div class="oport-row"><span class="lbl">Diferencia vs esperar a nov.</span><span class="val" id="s-op-dif-a">--</span></div>
+</div>
+<div class="comp-dif-box neu" id="s-comp-dif-box">
+<div class="titulo">Ventaja del mejor escenario (campo total)</div>
+<div class="monto" id="s-comp-monto">--</div>
+<div class="sub" id="s-comp-sub">completá los tramos para ver la comparativa</div>
+</div>
+<div class="veredicto v-n" id="s-comp-veredicto">Cargá la distribución de humedades para activar la comparativa</div>
+</div>
+<!-- PRECIO DIFERIDO SOJA -->
+<div class="dif-sec">
+<div class="dif-title">📅 Comparativa precio diferido — Noviembre</div>
+<div class="dif-desc">
+      Compará vender ahora (precio bajo, flete caro, grano seco) contra esperar a noviembre (mejor precio, flete más barato). Los kg entregados son los mismos — la diferencia es puro precio y logística.
+    </div>
+<div class="dif-inputs">
+<div class="dif-field">
+<label>Precio nov.</label>
+<input id="si-bruto-nov" inputmode="numeric" oninput="calcSoja()" type="number" value="360"/>
+<div class="sub">USD/t</div>
+</div>
+<div class="dif-field">
+<label>Flete nov.</label>
+<input id="si-flete-nov" inputmode="numeric" oninput="calcSoja()" type="number" value="32"/>
+<div class="sub">USD/t</div>
+</div>
+<div class="dif-field">
+<label>Com. nov.</label>
+<input id="si-com-nov" inputmode="decimal" oninput="calcSoja()" type="number" value="1.5"/>
+<div class="sub">%</div>
+</div>
+</div>
+<div class="dif-neto">
+<div>
+<div class="dif-neto-lbl">Precio neto noviembre</div>
+<div class="dif-neto-det" id="s-dif-neto-det">--</div>
+</div>
+<div class="dif-neto-val" id="s-dif-neto-val">--</div>
+</div>
+<div class="dif-comp">
+<div class="dif-col">
+<div class="dif-col-title ahora">Vender ahora</div>
+<div class="dif-row"><span class="lbl">kg/ha</span><span class="val" id="s-dif-kg-ahora">--</span></div>
+<div class="dif-row"><span class="lbl">Precio neto</span><span class="val" id="s-dif-pn-ahora">--</span></div>
+<div class="dif-row"><span class="lbl">USD/ha</span><span class="val" id="s-dif-usd-ahora">--</span></div>
+<div class="dif-row"><span class="lbl">USD campo</span><span class="val" id="s-dif-campo-ahora">--</span></div>
+</div>
+<div class="dif-col">
+<div class="dif-col-title noviembre">Noviembre</div>
+<div class="dif-row"><span class="lbl">kg/ha</span><span class="val" id="s-dif-kg-nov">--</span></div>
+<div class="dif-row"><span class="lbl">Precio neto</span><span class="val" id="s-dif-pn-nov">--</span></div>
+<div class="dif-row"><span class="lbl">USD/ha</span><span class="val" id="s-dif-usd-nov">--</span></div>
+<div class="dif-row"><span class="lbl">USD campo</span><span class="val" id="s-dif-campo-nov">--</span></div>
+</div>
+</div>
+<div class="dif-ganancia neutro" id="s-dif-ganancia">
+<div class="titulo">Diferencia a favor de esperar</div>
+<div class="monto" id="s-dif-monto">--</div>
+<div class="sub" id="s-dif-sub">por hectárea · completá los datos</div>
+</div>
+<div class="veredicto v-n" id="s-dif-veredicto">Completá los datos para ver el análisis</div>
+</div>
+<!-- TABLA -->
+<div class="tabla-wrap">
+<div class="tabla-title">Tabla completa — Soja base 13.5%</div>
+<table>
+<thead><tr><th>Hum.</th><th>Factor</th><th>Kg entregados/ha</th><th>Kg perdidos/ha</th><th>USD/ha</th><th>USD campo</th></tr></thead>
+<tbody id="tabla-soja"></tbody>
+</table>
+</div>
+</div>
+<!-- ════════════════ MAÍZ ════════════════ -->
+<div class="panel" id="panel-maiz">
+<div class="accent-line maiz-accent"></div>
+<div class="sec">
+<div class="sec-title">💰 Precio y costos</div>
+<div class="inputs-row c3">
+<div class="field">
+<label>Precio bruto</label>
+<input id="mi-bruto" inputmode="numeric" oninput="calcMaiz()" type="number" value="185"/>
+<div class="sub">USD/t</div>
+</div>
+<div class="stepper">
+<div class="slbl">Flete</div>
+<div class="sval" id="sv-m-flete">40</div>
+<div class="ssub">USD/t</div>
+<div class="sbrow">
+<div class="sbtn" onclick="step('m-flete',-1,0,999,calcMaiz)">−</div>
+<div class="sbtn" onclick="step('m-flete',+1,0,999,calcMaiz)">+</div>
+</div>
+</div>
+<div class="stepper">
+<div class="slbl">Comisión</div>
+<div class="sval" id="sv-m-com">1.5</div>
+<div class="ssub">%</div>
+<div class="sbrow">
+<div class="sbtn" onclick="step('m-com',-0.5,0,30,calcMaiz)">−</div>
+<div class="sbtn" onclick="step('m-com',+0.5,0,30,calcMaiz)">+</div>
+</div>
+</div>
+</div>
+<div class="neto-box">
+<div>
+<div class="neto-lbl">Precio neto</div>
+<div class="neto-det" id="m-neto-det">--</div>
+</div>
+<div class="neto-val" id="m-neto-val">--</div>
+</div>
+</div>
+<div class="sec">
+<div class="sec-title">🌽 Datos de cosecha</div>
+<div class="inputs-row c3">
+<div class="field">
+<label>Rendimiento base</label>
+<input id="mi-kg" inputmode="numeric" oninput="calcMaiz()" type="number" value="8000"/>
+<div class="sub">kg/ha a 14.5%</div>
+</div>
+<div class="stepper">
+<div class="slbl">Humedad llegada</div>
+<div class="sval" id="sv-m-hum">11.0</div>
+<div class="ssub">% (base 14.5%)</div>
+<div class="sbrow">
+<div class="sbtn" onclick="step('m-hum',-0.5,8,14.5,calcMaiz)">−</div>
+<div class="sbtn" onclick="step('m-hum',+0.5,8,14.5,calcMaiz)">+</div>
+</div>
+</div>
+<div class="field">
+<label>Hectáreas totales</label>
+<input id="mi-has" inputmode="numeric" oninput="calcMaiz()" type="number" value="100"/>
+<div class="sub">ha del campo</div>
+</div>
+</div>
+</div>
+<div class="sec">
+<div class="sec-title">📊 Por hectárea · merma de campo</div>
+<div class="res-grid">
+<div class="ri"><div class="val wht" id="m-kg-entreg">--</div><div class="lbl">kg entregados / ha</div></div>
+<div class="ri"><div class="val red" id="m-kg-perd">--</div><div class="lbl">kg perdidos / ha</div></div>
+<div class="ri"><div class="val red" id="m-usd-ha">--</div><div class="lbl">USD perdidos / ha</div></div>
+<div class="ri"><div class="val red" id="m-pct">--</div><div class="lbl">% merma física</div></div>
+</div>
+</div>
+<div class="total-sec">
+<div class="total-title">🌽 Pérdida total del campo</div>
+<div class="total-grid">
+<div class="ti"><div class="val" id="m-t-kg">--</div><div class="lbl">kg perdidos totales</div></div>
+<div class="ti"><div class="val" id="m-t-usd">--</div><div class="lbl">USD perdidos totales</div></div>
+<div class="ti"><div class="val" id="m-t-tn">--</div><div class="lbl">toneladas perdidas</div></div>
+<div class="ti"><div class="val" id="m-t-has">--</div><div class="lbl">hectáreas totales</div></div>
+</div>
+<div class="total-aviso" id="m-aviso"></div>
+</div>
+<div class="barra-wrap">
+<div class="barra-lbl"><span>kg entregados vs base 14.5%</span><span id="m-barra-lbl">--</span></div>
+<div class="barra-track"><div class="barra-fill" id="m-barra" style="width:100%;background:var(--maiz)"></div></div>
+</div>
+<div class="humeda-sec">
+<div class="humeda-title">💧 Análisis cosecha húmeda — hasta 17.5%</div>
+<div class="humeda-desc">
+      Tu rendimiento base es a 14.5%. Si cosechás húmedo, el grano pesa <em>más físicamente</em> pero el acopio solo te paga el equivalente seco. El costo extra es el <strong>flete del agua</strong> que transportás. La ganancia es poder cosechar más has antes de que el resto del campo se seque de más.
+    </div>
+<div class="humeda-base" id="mh-base"></div>
+<div class="puntos-grid" id="mh-puntos"></div>
+<div class="veredicto v-n" id="mh-veredicto">Completá los datos para ver el análisis</div>
+</div>
+<!-- ESCENARIO REAL MULTI-HUMEDAD MAÍZ -->
+<div class="real-sec">
+<div class="real-title">🎯 Escenario real de cosecha — distribución por humedad</div>
+<div class="real-desc">
+      Indicá qué porcentaje de tus hectáreas cosechás a cada humedad. El total debe sumar 100%. El sistema calculará el ingreso real ponderado y lo comparará con el escenario de humedad fija.
+    </div>
+<table class="tramo-table">
+<thead><tr><th>Humedad (%)</th><th>% del campo</th><th>Has</th><th>Kg/ha entregados</th><th>USD/ha neto</th><th></th></tr></thead>
+<tbody id="m-tramos-body"></tbody>
+</table>
+<div class="add-tramo-btn" onclick="addTramo('m')">+ Agregar tramo de humedad</div>
+<div class="pct-bar-wrap">
+<div class="pct-label"><span id="m-pct-sum-lbl">Total asignado: 0%</span><span id="m-pct-rest-lbl">Restante: 100%</span></div>
+<div class="barra-track"><div class="pct-bar-track" id="m-pct-bar"></div></div>
+</div>
+<div class="real-res">
+<div class="real-ri"><div class="val" id="m-real-kg">--</div><div class="lbl">kg prom. ponderado/ha</div></div>
+<div class="real-ri"><div class="val" id="m-real-usd-ha">--</div><div class="lbl">USD neto / ha</div></div>
+<div class="real-ri"><div class="val" id="m-real-total-kg">--</div><div class="lbl">kg totales campo</div></div>
+<div class="real-ri"><div class="val" id="m-real-total-usd">--</div><div class="lbl">USD totales campo</div></div>
+</div>
+</div>
+<!-- COMPARATIVA ESCENARIOS MAÍZ -->
+<div class="comp-sec">
+<div class="comp-title">⚖️ Comparativa de escenarios · Maíz</div>
+<div class="sec-title" style="margin-bottom:8px;">Definí cuánto vendés en cada momento</div>
+<div class="venta-inputs">
+<div class="field" style="background:rgba(0,0,0,0.2);border-color:rgba(245,200,66,0.2);">
+<label style="color:var(--maiz-dim);">% venta mayo</label>
+<input id="m-pct-mayo" inputmode="numeric" max="100" min="0" oninput="calcMaiz()" type="number" value="100"/>
+<div class="sub">%</div>
+</div>
+<div class="dif-field">
+<label>% venta dic.</label>
+<input id="m-pct-nov" inputmode="numeric" max="100" min="0" oninput="calcMaiz()" type="number" value="0"/>
+<div class="sub">%</div>
+</div>
+<div class="field" style="background:rgba(192,132,245,0.05);border-color:rgba(192,132,245,0.2);">
+<label style="color:rgba(192,132,245,0.7);">Tasa T-Bill anual</label>
+<input id="m-tbill" inputmode="decimal" oninput="calcMaiz()" step="0.1" type="number" value="4.5"/>
+<div class="sub">% (7 meses)</div>
+</div>
+</div>
+<div class="comp-grid">
+<div class="comp-col">
+<div class="comp-col-title esc-a-maiz">Escenario A · Hum. fija</div>
+<div class="comp-row"><span class="lbl">kg/ha</span><span class="val" id="m-ca-kg">--</span></div>
+<div class="comp-row"><span class="lbl">Mayo USD</span><span class="val" id="m-ca-mayo">--</span></div>
+<div class="comp-row"><span class="lbl">Dic. USD</span><span class="val" id="m-ca-nov">--</span></div>
+<div class="comp-row"><span class="lbl">Oport. perdida</span><span class="val" id="m-ca-oport">--</span></div>
+<div class="comp-row"><span class="lbl">Total neto</span><span class="val" id="m-ca-total">--</span></div>
+</div>
+<div class="comp-col">
+<div class="comp-col-title esc-b">Escenario B · Multi-hum.</div>
+<div class="comp-row"><span class="lbl">kg/ha prom.</span><span class="val" id="m-cb-kg">--</span></div>
+<div class="comp-row"><span class="lbl">Mayo USD</span><span class="val" id="m-cb-mayo">--</span></div>
+<div class="comp-row"><span class="lbl">Dic. USD</span><span class="val" id="m-cb-nov">--</span></div>
+<div class="comp-row"><span class="lbl">Oport. perdida</span><span class="val" id="m-cb-oport">--</span></div>
+<div class="comp-row"><span class="lbl">Total neto</span><span class="val" id="m-cb-total">--</span></div>
+</div>
+</div>
+<div class="oport-box">
+<div class="oport-title">🏦 Costo de oportunidad — T-Bill USA (7 meses)</div>
+<div class="oport-row"><span class="lbl">USD cobrado en mayo (Esc. A)</span><span class="val" id="m-op-mayo-a">--</span></div>
+<div class="oport-row"><span class="lbl">Rendimiento T-Bill 7m</span><span class="val" id="m-op-rend">--</span></div>
+<div class="oport-row"><span class="lbl">Lo que hubiera generado</span><span class="val" id="m-op-gen-a">--</span></div>
+<div class="oport-row"><span class="lbl">Diferencia vs esperar a dic.</span><span class="val" id="m-op-dif-a">--</span></div>
+</div>
+<div class="comp-dif-box neu" id="m-comp-dif-box">
+<div class="titulo">Ventaja del mejor escenario (campo total)</div>
+<div class="monto" id="m-comp-monto">--</div>
+<div class="sub" id="m-comp-sub">completá los tramos para ver la comparativa</div>
+</div>
+<div class="veredicto v-n" id="m-comp-veredicto">Cargá la distribución de humedades para activar la comparativa</div>
+</div>
+<!-- PRECIO DIFERIDO MAÍZ -->
+<div class="dif-sec">
+<div class="dif-title">📅 Comparativa precio diferido — Noviembre</div>
+<div class="dif-desc">
+      Compará vender ahora (precio bajo, flete caro, grano seco) contra esperar a noviembre (mejor precio, flete más barato). Los kg entregados son los mismos — la diferencia es puro precio y logística.
+    </div>
+<div class="dif-inputs">
+<div class="dif-field">
+<label>Precio nov.</label>
+<input id="mi-bruto-nov" inputmode="numeric" oninput="calcMaiz()" type="number" value="210"/>
+<div class="sub">USD/t</div>
+</div>
+<div class="dif-field">
+<label>Flete nov.</label>
+<input id="mi-flete-nov" inputmode="numeric" oninput="calcMaiz()" type="number" value="30"/>
+<div class="sub">USD/t</div>
+</div>
+<div class="dif-field">
+<label>Com. nov.</label>
+<input id="mi-com-nov" inputmode="decimal" oninput="calcMaiz()" type="number" value="1.5"/>
+<div class="sub">%</div>
+</div>
+</div>
+<div class="dif-neto">
+<div>
+<div class="dif-neto-lbl">Precio neto noviembre</div>
+<div class="dif-neto-det" id="m-dif-neto-det">--</div>
+</div>
+<div class="dif-neto-val" id="m-dif-neto-val">--</div>
+</div>
+<div class="dif-comp">
+<div class="dif-col">
+<div class="dif-col-title ahora">Vender ahora</div>
+<div class="dif-row"><span class="lbl">kg/ha</span><span class="val" id="m-dif-kg-ahora">--</span></div>
+<div class="dif-row"><span class="lbl">Precio neto</span><span class="val" id="m-dif-pn-ahora">--</span></div>
+<div class="dif-row"><span class="lbl">USD/ha</span><span class="val" id="m-dif-usd-ahora">--</span></div>
+<div class="dif-row"><span class="lbl">USD campo</span><span class="val" id="m-dif-campo-ahora">--</span></div>
+</div>
+<div class="dif-col">
+<div class="dif-col-title noviembre">Noviembre</div>
+<div class="dif-row"><span class="lbl">kg/ha</span><span class="val" id="m-dif-kg-nov">--</span></div>
+<div class="dif-row"><span class="lbl">Precio neto</span><span class="val" id="m-dif-pn-nov">--</span></div>
+<div class="dif-row"><span class="lbl">USD/ha</span><span class="val" id="m-dif-usd-nov">--</span></div>
+<div class="dif-row"><span class="lbl">USD campo</span><span class="val" id="m-dif-campo-nov">--</span></div>
+</div>
+</div>
+<div class="dif-ganancia neutro" id="m-dif-ganancia">
+<div class="titulo">Diferencia a favor de esperar</div>
+<div class="monto" id="m-dif-monto">--</div>
+<div class="sub" id="m-dif-sub">por hectárea · completá los datos</div>
+</div>
+<div class="veredicto v-n" id="m-dif-veredicto">Completá los datos para ver el análisis</div>
+</div>
+<div class="tabla-wrap">
+<div class="tabla-title">Tabla completa — Maíz base 14.5%</div>
+<table>
+<thead><tr><th>Hum.</th><th>Factor</th><th>Kg entregados/ha</th><th>Kg perdidos/ha</th><th>USD/ha</th><th>USD campo</th></tr></thead>
+<tbody id="tabla-maiz"></tbody>
+</table>
+</div>
+</div>
+<p class="disclaimer">
+  Rendimiento base = kg/ha a humedad comercial. Al cosechar más seco, entregás menos kg.<br/>
+  Cosecha húmeda: el acopio descuenta la merma física. El costo extra es el flete del agua transportada.<br/>
+  Base soja 13.5% · Húmeda máx 16.5% · Base maíz 14.5% · Húmeda máx 17.5%
+</p>
+<script>
+// App reconstruida y robustecida para evitar errores de inicialización.
+(function(){
+  const st = {
+    's-flete':40, 's-com':1.5, 's-hum':9.0,
+    'm-flete':40, 'm-com':1.5, 'm-hum':11.0,
+  };
+
+  const S_BASE = 13.5;
+  const M_BASE = 14.5;
+  const S_HUMS = [7,7.5,8,8.5,9,9.5,10,10.5,11,11.5,12,12.5,13,13.5];
+  const M_HUMS = [8,8.5,9,9.5,10,10.5,11,11.5,12,12.5,13,13.5,14,14.5];
+  const TRAMO_COLORS = ['#c8e86a','#60c4f0','#f5c842','#c084f5','#f5a842','#55c988','#e05555','#f0d080'];
+  const tramos = { s: [], m: [] };
+  let tramoId = 0;
+
+  function byId(id){ return document.getElementById(id); }
+  function num(id, fallback=0){
+    const el = byId(id);
+    if(!el) return fallback;
+    const v = parseFloat(el.value);
+    return Number.isFinite(v) ? v : fallback;
+  }
+  function fmt(n,d=0){
+    const safe = Number.isFinite(n) ? n : 0;
+    return safe.toLocaleString('es-AR',{minimumFractionDigits:d,maximumFractionDigits:d});
+  }
+  function setTxt(id, value){
+    const el = byId(id);
+    if(el) el.textContent = value;
+  }
+  function neto(bruto, flete, com){ return bruto - flete - bruto*com/100; }
+  function kgEntregados(kgBase, hBase, hEntrega){ return kgBase * (100 - hBase) / (100 - hEntrega); }
+  function kgFisicosHumedo(kgBase, hBase, hHumeda){ return kgBase * (100 - hBase) / (100 - hHumeda); }
+
+  function updateStepperLabels(){
+    Object.entries(st).forEach(([key,val]) => {
+      const el = byId('sv-'+key);
+      if(el) el.textContent = Number.isInteger(val) ? String(val) : val.toFixed(1);
+    });
+  }
+
+  function step(key, delta, mn, mx, cbName){
+    let v = Math.round((st[key] + delta)*100)/100;
+    v = Math.min(mx, Math.max(mn, v));
+    st[key] = v;
+    updateStepperLabels();
+    if(cbName === calcSoja || cbName === 'calcSoja') calcSoja();
+    else if(cbName === calcMaiz || cbName === 'calcMaiz') calcMaiz();
+    else if(typeof cbName === 'function') cbName();
+  }
+
+  function setTab(t){
+    document.querySelectorAll('.tab').forEach((el,i)=>{
+      el.className='tab';
+      if(i===0 && t==='soja') el.classList.add('active-soja');
+      if(i===1 && t==='maiz') el.classList.add('active-maiz');
+    });
+    const ps = byId('panel-soja');
+    const pm = byId('panel-maiz');
+    if(ps) ps.className = 'panel' + (t==='soja' ? ' active' : '');
+    if(pm) pm.className = 'panel' + (t==='maiz' ? ' active' : '');
+  }
+
+  function buildTabla(tbodyId, hums, base, kgBase, pNeto, has){
+    const tbody = byId(tbodyId);
+    if(!tbody) return;
+    tbody.innerHTML = '';
+    hums.forEach(h => {
+      const kgEnt = kgEntregados(kgBase, base, h);
+      const kgP = kgBase - kgEnt;
+      const uHa = (kgP/1000)*pNeto;
+      const isB = h===base;
+      const tr = document.createElement('tr');
+      if(isB) tr.className='row-base';
+      tr.innerHTML = `
+        <td class="td-h">${h.toFixed(1)}%${isB ? ' ★' : ''}</td>
+        <td class="td-f">${((100-base)/(100-h)).toFixed(4)}</td>
+        <td class="${isB?'td-z':'wht'}" style="text-align:right">${fmt(kgEnt)} kg</td>
+        <td class="${isB?'td-z':'td-l'}">${isB ? '0 kg' : '−'+fmt(kgP)+' kg'}</td>
+        <td class="${isB?'td-z':'td-m'}">${isB ? '–' : '−USD '+fmt(uHa,1)}</td>
+        <td class="${isB?'td-z':'td-m'}">${isB ? '–' : (has>0 ? '−USD '+fmt(uHa*has,0) : '–')}</td>`;
+      tbody.appendChild(tr);
+    });
+  }
+
+  function calcHumeda(prefH, base, kgBase, pNeto, fleteUsdT, has){
+    const baseEl = byId(prefH+'-base');
+    const puntosEl = byId(prefH+'-puntos');
+    const verdEl = byId(prefH+'-veredicto');
+    if(!baseEl || !puntosEl || !verdEl) return;
+
+    const usdBase = (kgBase/1000)*pNeto;
+    baseEl.innerHTML = `
+      <div class="hi"><div class="val">${fmt(kgBase)} kg</div><div class="lbl">kg pagados entregando a base</div></div>
+      <div class="hi"><div class="val">USD ${fmt(usdBase,1)}</div><div class="lbl">USD netos/ha a humedad base</div></div>`;
+
+    puntosEl.innerHTML = '';
+    let datos3 = null;
+
+    [1,2,3].forEach(pt => {
+      const hH = base + pt;
+      const kgFis = kgFisicosHumedo(kgBase, base, hH);
+      const kgAguaExtra = kgFis - kgBase;
+      const costoFlete = (kgAguaExtra/1000)*fleteUsdT;
+      const usdNeto = usdBase - costoFlete;
+      const difVsBase = usdNeto - usdBase;
+      if(pt===3) datos3 = {hH, kgAguaExtra, costoFlete, difVsBase};
+      const div = document.createElement('div');
+      div.className = 'punto';
+      div.innerHTML = `
+        <div class="ph">+${pt}pt · ${hH.toFixed(1)}%</div>
+        <div class="pk">${fmt(kgFis)} kg físicos</div>
+        <div class="pu">+${fmt(kgAguaExtra)} kg agua</div>
+        <div class="pf">−USD ${fmt(costoFlete,1)} flete extra</div>
+        <div class="pn neg">−USD ${fmt(Math.abs(difVsBase),1)}/ha neto</div>`;
+      puntosEl.appendChild(div);
+    });
+
+    if(!datos3){
+      verdEl.className='veredicto v-n';
+      verdEl.textContent='Completá los datos para ver el análisis';
+      return;
+    }
+
+    const costoTotalCampo3 = datos3.costoFlete * has;
+    verdEl.className = 'veredicto v-no';
+    verdEl.innerHTML = `Entregar 3 puntos húmedo (${datos3.hH.toFixed(1)}%) te cuesta <strong>USD ${fmt(datos3.costoFlete,1)}/ha</strong> en flete extra de agua no pagada. En todo el campo son <strong>USD ${fmt(costoTotalCampo3,0)}</strong>.<br><br>Los kg pagados son los mismos (el acopio normaliza a la base), pero transportás <strong>${fmt(datos3.kgAguaExtra)} kg/ha de agua</strong> que pagás a ${fmt(fleteUsdT)} USD/t.<br><br>Conviene si al adelantar la cosecha evitás que el resto del campo se siga secando y la merma posterior sea mayor que ese costo.`;
+  }
+
+  function calcDiferido(p, kgEnt, pNetoAhora, has){
+    const brutNov = num(p+'i-bruto-nov');
+    const fletNov = num(p+'i-flete-nov');
+    const comNov = num(p+'i-com-nov');
+    const pNetoNov = neto(brutNov, fletNov, comNov);
+    const comUsdNov = brutNov*comNov/100;
+
+    setTxt(p+'-dif-neto-val', 'USD '+fmt(pNetoNov,2)+'/t');
+    setTxt(p+'-dif-neto-det', fmt(brutNov)+' − '+fmt(fletNov)+' flete − '+fmt(comUsdNov,1)+' com.');
+
+    const usdHaAhora = (kgEnt/1000)*pNetoAhora;
+    const usdHaNov = (kgEnt/1000)*pNetoNov;
+    const difHa = usdHaNov - usdHaAhora;
+    const difCampo = difHa * has;
+
+    setTxt(p+'-dif-kg-ahora', fmt(kgEnt)+' kg');
+    setTxt(p+'-dif-pn-ahora', 'USD '+fmt(pNetoAhora,2));
+    setTxt(p+'-dif-usd-ahora', 'USD '+fmt(usdHaAhora,1));
+    setTxt(p+'-dif-campo-ahora', 'USD '+fmt(usdHaAhora*has,0));
+    setTxt(p+'-dif-kg-nov', fmt(kgEnt)+' kg');
+    setTxt(p+'-dif-pn-nov', 'USD '+fmt(pNetoNov,2));
+    setTxt(p+'-dif-usd-nov', 'USD '+fmt(usdHaNov,1));
+    setTxt(p+'-dif-campo-nov', 'USD '+fmt(usdHaNov*has,0));
+
+    const ganEl = byId(p+'-dif-ganancia');
+    const monEl = byId(p+'-dif-monto');
+    const subEl = byId(p+'-dif-sub');
+    const verEl = byId(p+'-dif-veredicto');
+    if(!ganEl || !monEl || !subEl || !verEl) return;
+
+    monEl.textContent = (difHa>=0?'+':'−') + 'USD ' + fmt(Math.abs(difHa),1) + '/ha';
+    subEl.textContent = (difHa>=0 ? 'a favor de esperar' : 'a favor de vender ahora') + (has>0 ? ' · total campo: ' + (difHa>=0?'+':'−') + 'USD ' + fmt(Math.abs(difCampo),0) : '');
+
+    if(Math.abs(difHa) < 1){
+      ganEl.className='dif-ganancia neutro';
+      verEl.className='veredicto v-n';
+      verEl.textContent='Diferencia mínima entre vender ahora y esperar. Considerá almacenaje, financiamiento y riesgo de precio.';
+    } else if(difHa > 0){
+      ganEl.className='dif-ganancia positivo';
+      verEl.className='veredicto v-ok';
+      verEl.innerHTML=`Esperar te daría <strong>USD ${fmt(difHa,1)}/ha más</strong> (USD ${fmt(difCampo,0)} en todo el campo).`;
+    } else {
+      ganEl.className='dif-ganancia negativo';
+      verEl.className='veredicto v-no';
+      verEl.innerHTML=`Vender ahora es mejor en <strong>USD ${fmt(Math.abs(difHa),1)}/ha</strong> (USD ${fmt(Math.abs(difCampo),0)} en el campo).`;
+    }
+  }
+
+  function renderTramos(p){
+    const tbody = byId(p+'-tramos-body');
+    if(!tbody) return;
+    tbody.innerHTML = '';
+    tramos[p].forEach((t,i) => {
+      const color = TRAMO_COLORS[i % TRAMO_COLORS.length];
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td><input type="number" value="${t.hum}" min="7" max="${p==='s'?13.5:14.5}" step="0.5" style="border-color:${color}40;" oninput="tramoChange('${p}',${t.id},'hum',this.value)"></td>
+        <td><input type="number" value="${t.pct}" min="0" max="100" step="1" style="border-color:${color}40;" oninput="tramoChange('${p}',${t.id},'pct',this.value)"></td>
+        <td class="td-result" id="tc-has-${p}-${t.id}">–</td>
+        <td class="td-result" id="tc-kg-${p}-${t.id}">–</td>
+        <td class="td-result" id="tc-usd-${p}-${t.id}">–</td>
+        <td><div class="del-btn" onclick="removeTramo('${p}',${t.id})">✕</div></td>`;
+      tbody.appendChild(tr);
+    });
+  }
+
+  function addTramo(p, hum=null, pct=0){
+    const base = p==='s' ? S_BASE : M_BASE;
+    tramos[p].push({ id: ++tramoId, hum: hum ?? base, pct });
+    renderTramos(p);
+  }
+
+  function removeTramo(p, id){
+    tramos[p] = tramos[p].filter(t => t.id !== id);
+    renderTramos(p);
+    p==='s' ? calcSoja() : calcMaiz();
+  }
+
+  function tramoChange(p, id, field, val){
+    const t = tramos[p].find(x => x.id===id);
+    if(!t) return;
+    t[field] = parseFloat(val) || 0;
+    p==='s' ? calcSoja() : calcMaiz();
+  }
+
+  function calcTramos(p, base, kgBase, pNeto, has){
+    const lista = tramos[p];
+    let sumPct = 0, sumKgPond = 0, sumUsd = 0;
+
+    lista.forEach((t,i) => {
+      const hasT = has * t.pct/100;
+      const kgEnt = kgEntregados(kgBase, base, t.hum);
+      const uHa = (kgEnt/1000)*pNeto;
+      sumPct += t.pct;
+      sumKgPond += kgEnt * t.pct/100;
+      sumUsd += uHa * t.pct/100;
+      setTxt(`tc-has-${p}-${t.id}`, fmt(hasT,1)+' ha');
+      setTxt(`tc-kg-${p}-${t.id}`, fmt(kgEnt)+' kg');
+      setTxt(`tc-usd-${p}-${t.id}`, 'USD '+fmt(uHa,1));
+    });
+
+    const bar = byId(p+'-pct-bar');
+    if(bar){
+      bar.innerHTML='';
+      lista.forEach((t,i) => {
+        if(t.pct <= 0) return;
+        const seg = document.createElement('div');
+        seg.className='pct-bar-seg';
+        seg.style.width = Math.max(0, Math.min(100, t.pct)) + '%';
+        seg.style.background = TRAMO_COLORS[i % TRAMO_COLORS.length];
+        bar.appendChild(seg);
+      });
+    }
+
+    setTxt(p+'-pct-sum-lbl', 'Total asignado: '+fmt(sumPct,0)+'%'+(sumPct>100 ? ' ⚠️' : ''));
+    setTxt(p+'-pct-rest-lbl', 'Restante: '+fmt(Math.max(0,100-sumPct),0)+'%');
+
+    const totalKg = sumKgPond * has;
+    const totalUsd = sumUsd * has;
+    setTxt(p+'-real-kg', lista.length ? fmt(sumKgPond)+' kg' : '–');
+    setTxt(p+'-real-usd-ha', lista.length ? 'USD '+fmt(sumUsd,1) : '–');
+    setTxt(p+'-real-total-kg', lista.length && has>0 ? fmt(totalKg)+' kg' : '–');
+    setTxt(p+'-real-total-usd', lista.length && has>0 ? 'USD '+fmt(totalUsd,0) : '–');
+
+    return { sumPct, kgPondHa: sumKgPond, usdHa: sumUsd, totalKg, totalUsd };
+  }
+
+  function normalizeVentas(p){
+    const idA = p+'-pct-mayo';
+    const idB = p+'-pct-nov';
+    const a = byId(idA), b = byId(idB);
+    if(!a || !b) return;
+    let va = Math.min(100, Math.max(0, parseFloat(a.value) || 0));
+    let vb = Math.min(100, Math.max(0, parseFloat(b.value) || 0));
+    if(document.activeElement === a){ vb = Math.max(0, 100 - va); b.value = vb; }
+    else if(document.activeElement === b){ va = Math.max(0, 100 - vb); a.value = va; }
+    else if(va + vb !== 100){ vb = Math.max(0, 100 - va); b.value = vb; }
+  }
+
+  function calcComparativa(p, kgBase, pNeto, has, tramosResult){
+    normalizeVentas(p);
+    const pctMayo = Math.min(100, Math.max(0, num(p+'-pct-mayo')));
+    const pctNov = Math.min(100, Math.max(0, num(p+'-pct-nov')));
+    const tbill = num(p+'-tbill')/100;
+    const meses = p==='s' ? 6 : 7;
+    const tasaMeses = tbill * meses/12;
+    const pNetoNov = neto(num(p+'i-bruto-nov'), num(p+'i-flete-nov'), num(p+'i-com-nov'));
+
+    const usdAMayoHa = (kgBase/1000)*pNeto * pctMayo/100;
+    const usdANovHa = (kgBase/1000)*pNetoNov * pctNov/100;
+    const usdAMayoCampo = usdAMayoHa * has;
+    const opA = usdAMayoCampo * tasaMeses;
+    const totalA = (usdAMayoHa + usdANovHa) * has + opA;
+
+    setTxt(p+'-op-mayo-a', 'USD '+fmt(usdAMayoCampo,0));
+    setTxt(p+'-op-rend', fmt(tasaMeses*100,2)+'% ('+meses+'m)');
+    setTxt(p+'-op-gen-a', '+USD '+fmt(opA,0));
+    setTxt(p+'-op-dif-a', opA>0 ? '+USD '+fmt(opA,0)+' vs diferir' : '–');
+    setTxt(p+'-ca-kg', fmt(kgBase)+' kg/ha');
+    setTxt(p+'-ca-mayo', 'USD '+fmt(usdAMayoHa*has,0));
+    setTxt(p+'-ca-nov', 'USD '+fmt(usdANovHa*has,0));
+    setTxt(p+'-ca-oport', '+USD '+fmt(opA,0));
+    setTxt(p+'-ca-total', 'USD '+fmt(totalA,0));
+
+    const box = byId(p+'-comp-dif-box');
+    const mon = byId(p+'-comp-monto');
+    const sub = byId(p+'-comp-sub');
+    const ver = byId(p+'-comp-veredicto');
+
+    const bActivo = tramosResult && Math.abs(tramosResult.sumPct-100) < 0.01;
+    if(!bActivo){
+      setTxt(p+'-cb-kg', '– (tramos ≠ 100%)');
+      setTxt(p+'-cb-mayo', '–');
+      setTxt(p+'-cb-nov', '–');
+      setTxt(p+'-cb-oport', '–');
+      setTxt(p+'-cb-total', '–');
+      if(box) box.className='comp-dif-box neu';
+      if(mon) mon.textContent='–';
+      if(sub) sub.textContent='Completá los tramos para que sumen 100% y activar la comparativa.';
+      if(ver){ ver.className='veredicto v-n'; ver.textContent='La comparativa final se activa cuando distribuís el 100% del campo.'; }
+      return;
+    }
+
+    const kgB = tramosResult.kgPondHa;
+    const usdBMayoHa = (kgB/1000)*pNeto * pctMayo/100;
+    const usdBNovHa = (kgB/1000)*pNetoNov * pctNov/100;
+    const usdBMayoCampo = usdBMayoHa * has;
+    const opB = usdBMayoCampo * tasaMeses;
+    const totalB = (usdBMayoHa + usdBNovHa) * has + opB;
+
+    setTxt(p+'-cb-kg', fmt(kgB)+' kg/ha');
+    setTxt(p+'-cb-mayo', 'USD '+fmt(usdBMayoHa*has,0));
+    setTxt(p+'-cb-nov', 'USD '+fmt(usdBNovHa*has,0));
+    setTxt(p+'-cb-oport', '+USD '+fmt(opB,0));
+    setTxt(p+'-cb-total', 'USD '+fmt(totalB,0));
+
+    const dif = totalA - totalB;
+    if(!box || !mon || !sub || !ver) return;
+    if(Math.abs(dif) < 50){
+      box.className='comp-dif-box neu';
+      mon.textContent='Sin diferencia significativa';
+      sub.textContent='Ambos escenarios generan resultados muy parecidos.';
+      ver.className='veredicto v-n';
+      ver.textContent='La decisión pasa más por logística y riesgo comercial que por diferencia económica.';
+    } else if(dif > 0){
+      box.className='comp-dif-box pos';
+      mon.textContent='+USD '+fmt(dif,0);
+      sub.textContent='ventaja del escenario A sobre el escenario B';
+      ver.className='veredicto v-ok';
+      ver.innerHTML=`El escenario A genera <strong>USD ${fmt(dif,0)} más</strong> en el campo completo.`;
+    } else {
+      box.className='comp-dif-box neg';
+      mon.textContent='+USD '+fmt(Math.abs(dif),0);
+      sub.textContent='ventaja del escenario B sobre el escenario A';
+      ver.className='veredicto v-ok';
+      ver.innerHTML=`El escenario B genera <strong>USD ${fmt(Math.abs(dif),0)} más</strong> en el campo completo.`;
+    }
+  }
+
+  function calcMerma(p, base, hums){
+    const bruto = num(p+'i-bruto');
+    const flete = st[p+'-flete'];
+    const com = st[p+'-com'];
+    const kgBase = num(p+'i-kg');
+    const hEntrega = st[p+'-hum'];
+    const has = num(p+'i-has');
+
+    const pNeto = neto(bruto, flete, com);
+    const comUsd = bruto*com/100;
+    setTxt(p+'-neto-val', 'USD '+fmt(pNeto,2)+'/t');
+    setTxt(p+'-neto-det', fmt(bruto)+' − '+fmt(flete)+' flete − '+fmt(comUsd,1)+' com.');
+
+    const kgEnt = kgEntregados(kgBase, base, hEntrega);
+    const kgPerd = kgBase - kgEnt;
+    const usdHa = (kgPerd/1000)*pNeto;
+    const pct = kgBase>0 ? (kgPerd/kgBase)*100 : 0;
+
+    setTxt(p+'-kg-entreg', fmt(kgEnt)+' kg');
+    setTxt(p+'-kg-perd', kgPerd>0.1 ? '−'+fmt(kgPerd)+' kg' : '0 kg');
+    setTxt(p+'-usd-ha', usdHa>0.01 ? '−USD '+fmt(usdHa,2) : 'USD 0');
+    setTxt(p+'-pct', fmt(pct,2)+'%');
+    setTxt(p+'-t-kg', fmt(kgPerd*has)+' kg');
+    setTxt(p+'-t-usd', '−USD '+fmt(usdHa*has,0));
+    setTxt(p+'-t-tn', fmt((kgPerd*has)/1000,1)+' tn');
+    setTxt(p+'-t-has', fmt(has)+' ha');
+    setTxt(p+'-aviso', has>0 && kgPerd>0.1 ? 'Son '+fmt((kgPerd*has)/1000,1)+' toneladas no cobradas en todo el campo' : '');
+
+    const pctPag = kgBase>0 ? (kgEnt/kgBase)*100 : 100;
+    const barra = byId(p+'-barra');
+    if(barra) barra.style.width = Math.min(100, Math.max(0, pctPag)) + '%';
+    setTxt(p+'-barra-lbl', fmt(pctPag,1)+'% de kg base entregados');
+
+    calcHumeda(p==='s' ? 'sh' : 'mh', base, kgBase, pNeto, flete, has);
+    calcDiferido(p, kgEnt, pNeto, has);
+    const tramosResult = calcTramos(p, base, kgBase, pNeto, has);
+    calcComparativa(p, kgBase, pNeto, has, tramosResult);
+    buildTabla(p==='s' ? 'tabla-soja' : 'tabla-maiz', hums, base, kgBase, pNeto, has);
+  }
+
+  function calcSoja(){ calcMerma('s', S_BASE, S_HUMS); }
+  function calcMaiz(){ calcMerma('m', M_BASE, M_HUMS); }
+
+  // Exponer para inline handlers
+  window.step = step;
+  window.setTab = setTab;
+  window.calcSoja = calcSoja;
+  window.calcMaiz = calcMaiz;
+  window.addTramo = function(p){ addTramo(p); p==='s'?calcSoja():calcMaiz(); };
+  window.removeTramo = removeTramo;
+  window.tramoChange = tramoChange;
+
+  function init(){
+    updateStepperLabels();
+    // Tramos por defecto para que el usuario vea la lógica activa.
+    if(tramos.s.length === 0){ addTramo('s', 9.0, 100); }
+    if(tramos.m.length === 0){ addTramo('m', 11.0, 100); }
+    renderTramos('s');
+    renderTramos('m');
+    calcSoja();
+    calcMaiz();
+  }
+
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();
+</script>
+</body>
+</html>
